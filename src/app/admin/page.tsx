@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
-import { Shield, Plus, Trash2, Download, Upload, Database, CheckCircle2, AlertCircle } from "lucide-react";
+import { Shield, Plus, Trash2, Pencil, Download, Upload, Database, CheckCircle2, AlertCircle } from "lucide-react";
 
 type Tab = "groups" | "nodes" | "guests" | "services" | "users" | "backup";
 
@@ -18,21 +18,25 @@ export default function AdminPage() {
   const [users, setUsers] = useState<any[]>([]);
 
   // Form states
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [gName, setGName] = useState("");
   const [gType, setGType] = useState("Proxmox");
   const [gDesc, setGDesc] = useState("");
 
+  const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [nGroupId, setNGroupId] = useState("");
   const [nName, setNName] = useState("");
   const [nIp, setNIp] = useState("");
   const [nPort, setNPort] = useState("8006");
 
+  const [editingGuestId, setEditingGuestId] = useState<string | null>(null);
   const [guNodeId, setGuNodeId] = useState("");
   const [guName, setGuName] = useState("");
   const [guType, setGuType] = useState("VM");
   const [guVmid, setGuVmid] = useState("");
   const [guIp, setGuIp] = useState("");
 
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [sGuestId, setSGuestId] = useState("");
   const [sName, setSName] = useState("");
   const [sPort, setSPort] = useState("");
@@ -85,56 +89,64 @@ export default function AdminPage() {
 
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
+    const method = editingGroupId ? "PUT" : "POST";
     const res = await fetch("/api/groups", {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: gName, type: gType, description: gDesc }),
+      body: JSON.stringify({ id: editingGroupId, name: gName, type: gType, description: gDesc }),
     });
     if (res.ok) {
+      setEditingGroupId(null);
       setGName("");
       setGDesc("");
-      notify("ok", "Hypervisor Group ditambahkan");
+      notify("ok", editingGroupId ? "Hypervisor Group diperbarui" : "Hypervisor Group ditambahkan");
       loadAll();
-    } else notify("err", "Gagal menambah group");
+    } else notify("err", "Gagal menyimpan group");
   };
 
   const handleCreateNode = async (e: React.FormEvent) => {
     e.preventDefault();
+    const method = editingNodeId ? "PUT" : "POST";
     const res = await fetch("/api/nodes", {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ groupId: nGroupId, name: nName, ipAddress: nIp, managementPort: nPort }),
+      body: JSON.stringify({ id: editingNodeId, groupId: nGroupId, name: nName, ipAddress: nIp, managementPort: nPort }),
     });
     if (res.ok) {
+      setEditingNodeId(null);
       setNName("");
       setNIp("");
-      notify("ok", "Node ditambahkan");
+      notify("ok", editingNodeId ? "Node diperbarui" : "Node ditambahkan");
       loadAll();
-    } else notify("err", "Gagal menambah node");
+    } else notify("err", "Gagal menyimpan node");
   };
 
   const handleCreateGuest = async (e: React.FormEvent) => {
     e.preventDefault();
+    const method = editingGuestId ? "PUT" : "POST";
     const res = await fetch("/api/guests", {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nodeId: guNodeId, name: guName, type: guType, vmid: guVmid, ipAddress: guIp }),
+      body: JSON.stringify({ id: editingGuestId, nodeId: guNodeId, name: guName, type: guType, vmid: guVmid, ipAddress: guIp }),
     });
     if (res.ok) {
+      setEditingGuestId(null);
       setGuName("");
       setGuVmid("");
       setGuIp("");
-      notify("ok", "VM/LXC ditambahkan");
+      notify("ok", editingGuestId ? "VM/LXC diperbarui" : "VM/LXC ditambahkan");
       loadAll();
-    } else notify("err", "Gagal menambah VM/LXC");
+    } else notify("err", "Gagal menyimpan VM/LXC");
   };
 
   const handleCreateService = async (e: React.FormEvent) => {
     e.preventDefault();
+    const method = editingServiceId ? "PUT" : "POST";
     const res = await fetch("/api/services", {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        id: editingServiceId,
         guestId: sGuestId,
         name: sName,
         port: sPort,
@@ -144,13 +156,14 @@ export default function AdminPage() {
       }),
     });
     if (res.ok) {
+      setEditingServiceId(null);
       setSName("");
       setSPort("");
       setSDesc("");
       setSFav(false);
-      notify("ok", "Service Bookmark ditambahkan");
+      notify("ok", editingServiceId ? "Service Bookmark diperbarui" : "Service Bookmark ditambahkan");
       loadAll();
-    } else notify("err", "Gagal menambah service");
+    } else notify("err", "Gagal menyimpan service");
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {
@@ -267,7 +280,9 @@ export default function AdminPage() {
               onSubmit={handleCreateGroup}
               className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5"
             >
-              <h2 className="font-bold text-white">Tambah Hypervisor Group</h2>
+              <h2 className="font-bold text-white">
+                {editingGroupId ? "Edit Hypervisor Group" : "Tambah Hypervisor Group"}
+              </h2>
               <input
                 required
                 value={gName}
@@ -292,9 +307,24 @@ export default function AdminPage() {
                 placeholder="Deskripsi (opsional)"
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
-              <button className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
-                <Plus className="h-4 w-4" /> Simpan Group
-              </button>
+              <div className="flex gap-2">
+                <button className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                  <Plus className="h-4 w-4" /> {editingGroupId ? "Update Group" : "Simpan Group"}
+                </button>
+                {editingGroupId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingGroupId(null);
+                      setGName("");
+                      setGDesc("");
+                    }}
+                    className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </form>
 
             <div className="space-y-2 lg:col-span-2">
@@ -312,12 +342,25 @@ export default function AdminPage() {
                     </div>
                     {g.description && <p className="text-xs text-slate-400">{g.description}</p>}
                   </div>
-                  <button
-                    onClick={() => handleDelete("/api/groups", g.id)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setEditingGroupId(g.id);
+                        setGName(g.name);
+                        setGType(g.type);
+                        setGDesc(g.description || "");
+                      }}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-indigo-500/10 hover:text-indigo-400"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete("/api/groups", g.id)}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -331,7 +374,7 @@ export default function AdminPage() {
               onSubmit={handleCreateNode}
               className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5"
             >
-              <h2 className="font-bold text-white">Tambah Node</h2>
+              <h2 className="font-bold text-white">{editingNodeId ? "Edit Node" : "Tambah Node"}</h2>
               <select
                 required
                 value={nGroupId}
@@ -365,9 +408,25 @@ export default function AdminPage() {
                 placeholder="Port Management (8006)"
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
-              <button className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
-                <Plus className="h-4 w-4" /> Simpan Node
-              </button>
+              <div className="flex gap-2">
+                <button className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                  <Plus className="h-4 w-4" /> {editingNodeId ? "Update Node" : "Simpan Node"}
+                </button>
+                {editingNodeId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingNodeId(null);
+                      setNName("");
+                      setNIp("");
+                      setNPort("8006");
+                    }}
+                    className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </form>
 
             <div className="space-y-2 lg:col-span-2">
@@ -385,12 +444,26 @@ export default function AdminPage() {
                     </div>
                     <p className="text-xs text-slate-400">Group: {n.group?.name}</p>
                   </div>
-                  <button
-                    onClick={() => handleDelete("/api/nodes", n.id)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setEditingNodeId(n.id);
+                        setNGroupId(n.groupId);
+                        setNName(n.name);
+                        setNIp(n.ipAddress);
+                        setNPort(String(n.managementPort));
+                      }}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-indigo-500/10 hover:text-indigo-400"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete("/api/nodes", n.id)}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -404,7 +477,9 @@ export default function AdminPage() {
               onSubmit={handleCreateGuest}
               className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5"
             >
-              <h2 className="font-bold text-white">Tambah VM / LXC</h2>
+              <h2 className="font-bold text-white">
+                {editingGuestId ? "Edit VM / LXC" : "Tambah VM / LXC"}
+              </h2>
               <select
                 required
                 value={guNodeId}
@@ -446,9 +521,25 @@ export default function AdminPage() {
                 placeholder="IP Address (misal: 10.10.10.101)"
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
-              <button className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
-                <Plus className="h-4 w-4" /> Simpan VM/LXC
-              </button>
+              <div className="flex gap-2">
+                <button className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                  <Plus className="h-4 w-4" /> {editingGuestId ? "Update VM/LXC" : "Simpan VM/LXC"}
+                </button>
+                {editingGuestId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingGuestId(null);
+                      setGuName("");
+                      setGuVmid("");
+                      setGuIp("");
+                    }}
+                    className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </form>
 
             <div className="space-y-2 lg:col-span-2">
@@ -468,12 +559,27 @@ export default function AdminPage() {
                       Node: {gu.node?.name} • IP: {gu.ipAddress}
                     </p>
                   </div>
-                  <button
-                    onClick={() => handleDelete("/api/guests", gu.id)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setEditingGuestId(gu.id);
+                        setGuNodeId(gu.nodeId);
+                        setGuName(gu.name);
+                        setGuType(gu.type);
+                        setGuVmid(gu.vmid ? String(gu.vmid) : "");
+                        setGuIp(gu.ipAddress);
+                      }}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-indigo-500/10 hover:text-indigo-400"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete("/api/guests", gu.id)}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -487,7 +593,9 @@ export default function AdminPage() {
               onSubmit={handleCreateService}
               className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5"
             >
-              <h2 className="font-bold text-white">Tambah Service Bookmark</h2>
+              <h2 className="font-bold text-white">
+                {editingServiceId ? "Edit Service Bookmark" : "Tambah Service Bookmark"}
+              </h2>
               <select
                 required
                 value={sGuestId}
@@ -541,9 +649,26 @@ export default function AdminPage() {
                 />
                 Tandai sebagai Favorit
               </label>
-              <button className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
-                <Plus className="h-4 w-4" /> Simpan Service
-              </button>
+              <div className="flex gap-2">
+                <button className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                  <Plus className="h-4 w-4" /> {editingServiceId ? "Update Service" : "Simpan Service"}
+                </button>
+                {editingServiceId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingServiceId(null);
+                      setSName("");
+                      setSPort("");
+                      setSDesc("");
+                      setSFav(false);
+                    }}
+                    className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </form>
 
             <div className="space-y-2 lg:col-span-2">
@@ -561,12 +686,28 @@ export default function AdminPage() {
                       {s.guest?.node?.group?.name} → {s.guest?.node?.name} → {s.guest?.name}
                     </p>
                   </div>
-                  <button
-                    onClick={() => handleDelete("/api/services", s.id)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setEditingServiceId(s.id);
+                        setSGuestId(s.guestId);
+                        setSName(s.name);
+                        setSPort(String(s.port));
+                        setSProto(s.protocol);
+                        setSDesc(s.description || "");
+                        setSFav(Boolean(s.isFavorite));
+                      }}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-indigo-500/10 hover:text-indigo-400"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete("/api/services", s.id)}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
