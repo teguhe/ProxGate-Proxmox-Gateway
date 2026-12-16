@@ -37,7 +37,7 @@ export default function Navbar({ username, role }: NavbarProps) {
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
               <Server className="h-4 w-4" />
             </div>
-            <span>SafeBM</span>
+            <span>ProxGate</span>
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex">

@@ -41,7 +41,7 @@ export default function LandingLoginPage() {
         <div className="flex flex-col justify-center px-6 py-12 lg:col-span-7 lg:px-12">
           <div className="mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
             <ShieldCheck className="h-4 w-4" />
-            SafeBM — Infrastructure Bookmark Manager
+            ProxGate — Infrastructure Bookmark Manager
           </div>
 
           <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
@@ -50,7 +50,7 @@ export default function LandingLoginPage() {
 
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
             Tidak perlu lagi lupa port service atau bingung mencari VM mana yang menjalankan aplikasi tertentu.
-            SafeBM memetakan infrastruktur Anda secara hierarkis dan melacak parent setiap service hingga ke node hypervisor-nya.
+            ProxGate memetakan infrastruktur Anda secara hierarkis dan melacak parent setiap service hingga ke node hypervisor-nya.
           </p>
 
           <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -93,7 +93,7 @@ export default function LandingLoginPage() {
                 <Lock className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Masuk ke SafeBM</h2>
+                <h2 className="text-xl font-bold text-white">Masuk ke ProxGate</h2>
                 <p className="text-xs text-slate-400">Gunakan akun Anda untuk mengakses bookmark</p>
               </div>
             </div>
