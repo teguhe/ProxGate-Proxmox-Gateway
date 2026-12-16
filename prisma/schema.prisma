@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  username     String        @unique
+  passwordHash String
+  role         String        @default("USER") // "ADMIN" | "USER"
+  createdAt    DateTime      @default(now())
+  logs         ActivityLog[]
+}
+
+model HypervisorGroup {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // "Proxmox" | "VMware" | "ESXi" | "Hyper-V" | "Other"
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  nodes       Node[]
+}
+
+model Node {
+  id             String          @id @default(cuid())
+  groupId        String
+  group          HypervisorGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name           String
+  ipAddress      String
+  managementPort Int             @default(8006)
+  url            String?
+  notes          String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  guests         Guest[]
+}
+
+model Guest {
+  id        String            @id @default(cuid())
+  nodeId    String
+  node      Node              @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  name      String
+  type      String            // "VM" | "LXC"
+  vmid      Int?
+  ipAddress String
+  os        String?
+  status    String            @default("running") // "running" | "stopped"
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  services  ServiceBookmark[]
+}
+
+model ServiceBookmark {
+  id          String   @id @default(cuid())
+  guestId     String
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  name        String
+  port        Int
+  protocol    String   @default("http") // "http" | "https" | "ssh" | "tcp"
+  path        String?  @default("")
+  url         String?
+  description String?
+  tags        String?
+  isFavorite  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  username   String   @default("system")
+  action     String   // "LOGIN" | "CREATE" | "UPDATE" | "DELETE" | "BACKUP" | "RESTORE"
+  entityType String   // "AUTH" | "GROUP" | "NODE" | "GUEST" | "SERVICE" | "USER" | "DATABASE"
+  entityId   String?
+  details    String
+  createdAt  DateTime @default(now())
+}
